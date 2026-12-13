@@ -18,7 +18,8 @@ if (Test-Path $oldUninstaller) {
   "Old TexForge uninstall exit code: $($u.ExitCode); still present: $(Test-Path $oldUninstaller)" | Out-File $log -Append -Encoding utf8
 }
 
-$setup = Join-Path $root 'release\Substantia-Setup-1.0.0.exe'
+$setup = (Get-ChildItem (Join-Path $root 'release') -Filter 'Substantia-Setup-*.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+"Installer: $setup" | Out-File $log -Append -Encoding utf8
 $p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
 "Installer exit code: $($p.ExitCode)" | Out-File $log -Append -Encoding utf8
 
