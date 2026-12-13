@@ -65,6 +65,23 @@ npm run dist       # build the Windows installer into release\
 npm run icons      # regenerate build\icon.ico / icon.png
 ```
 
+## Updates
+
+Installed copies check [GitHub Releases](https://github.com/agentchewy99/substantia/releases) 10 seconds
+after startup and every 4 hours (also **Help → Check for Updates…**). New versions download in the
+background; **Restart & Update** installs them (you are asked to save first), otherwise they install when
+the app quits.
+
+### Publishing an update (developers)
+
+```powershell
+node scripts\release.mjs patch --notes "What changed"   # or minor / major / 1.2.3
+```
+
+The script bumps the version, checks the build, commits, tags `vX.Y.Z` and pushes. GitHub Actions
+(`.github/workflows/release.yml`) then builds the installer in the cloud and publishes the release;
+the script follows the run until it is done. `--local` builds and uploads from this PC instead.
+
 ## Architecture
 
 ```

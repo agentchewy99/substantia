@@ -1,0 +1,54 @@
+# Builds the Windows installer on GitHub's servers and publishes it as a GitHub Release whenever a
+# version tag (vX.Y.Z) is pushed. Installed copies of Substantia update from these releases.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build, e.g. v1.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Release notes from the tag message
+        shell: pwsh
+        run: |
+          $notes = (git tag -l --format='%(contents)' $env:TAG | Out-String).Trim()
+          if (-not $notes) { $notes = "Substantia $env:TAG" }
+          $notes | Out-File -Encoding utf8 release-notes.md
+
+      - name: Package and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/patch-builder.mjs
+          $notes = Get-Content release-notes.md -Raw
+          npx electron-builder --win --publish always "-c.releaseInfo.releaseNotes=$notes"
