@@ -163,8 +163,33 @@ interface LayerCommon {
   mask: MaskInfo | null;
 }
 
+/** Camera the sticker was projected from (needed to re-open it at the same spot). */
+export interface StickerView {
+  pos: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+}
+
+/**
+ * Placement of an image sticker, kept on its layer so it can be moved again later.
+ * Screen position/size are in "view-height units" relative to the viewport centre, so they survive window resizes.
+ */
+export interface StickerData {
+  image: string; // data URL
+  name: string;
+  aspect: number;
+  u: number;
+  v: number;
+  halfN: number;
+  angle: number;
+  opacity: number;
+  flipX: boolean;
+  view: StickerView;
+}
+
 export interface PaintLayer extends LayerCommon {
   type: 'paint';
+  sticker?: StickerData;
 }
 
 export interface FillLayer extends LayerCommon {

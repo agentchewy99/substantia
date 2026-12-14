@@ -1,4 +1,5 @@
-import { Eraser, FlipVertical2, Sun, Trash2, Save, Square, SquareDashed } from 'lucide-react';
+import { Eraser, FlipVertical2, Sun, Trash2, Save, Square, SquareDashed, Move } from 'lucide-react';
+import { editSticker } from '../../state/stickers';
 import { useStore, setLayerProps, setState } from '../../state/store';
 import * as A from '../../state/actions';
 import { BLEND_MODES, CHANNELS, CHANNEL_LABEL, type BlendMode, type Layer, type MaterialDef, type Projection } from '../../core/types';
@@ -60,6 +61,20 @@ export function PropertiesPanel() {
       </Section>
 
       {layer.type === 'fill' && <FillSection layer={layer} custom={custom} />}
+
+      {layer.type === 'paint' && layer.sticker && (
+        <Section title="Sticker">
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <img src={layer.sticker.image} style={{ width: 56, height: 56, objectFit: 'contain', background: 'var(--bg1)', borderRadius: 4 }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
+              <button className="btn primary" onClick={() => void editSticker(id)} title="Show the sticker handles again (T)">
+                <Move /> Move / Resize Sticker
+              </button>
+              <span className="hint">Re-opens the placement from the view it was projected from. Moving re-projects the image, so use a mask (not the eraser) to hide parts permanently.</span>
+            </div>
+          </div>
+        </Section>
+      )}
 
       <Section title="Mask">
         {!layer.mask ? (

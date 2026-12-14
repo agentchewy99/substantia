@@ -78,7 +78,12 @@ export function StickerOverlay() {
         </div>
       </div>
       <div className="sticker-ui sticker-bar" onPointerDown={(e) => e.stopPropagation()}>
-        <span className="nm" title={st.name}>Sticker: {st.name}</span>
+        <span
+          className="nm"
+          title={st.editing ? 'Moving re-projects the image into this layer. Parts removed with the eraser come back; use a mask to hide parts permanently.' : st.name}
+        >
+          {st.editing ? 'Moving sticker' : 'Sticker'}: {st.name}
+        </span>
         <span className="muted">Opacity</span>
         <span style={{ width: 110, display: 'flex' }}>
           <Slider value={st.opacity} onChange={(v) => updateSticker({ opacity: v })} format={(v) => `${Math.round(v * 100)}%`} />

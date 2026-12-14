@@ -2,12 +2,12 @@
 import { createElement } from 'react';
 import type { MenuItem } from './controls';
 import * as A from '../state/actions';
-import { getState, setState, activeLayer, PANEL_TITLES, DEFAULT_LAYOUT, type PanelId, type DockId } from '../state/store';
+import { getState, setState, activeLayer, toast, PANEL_TITLES, DEFAULT_LAYOUT, type PanelId, type DockId } from '../state/store';
 import { runtime } from '../engine/runtime';
 import { history } from '../engine/History';
 import type { DisplayMode, ToolId } from '../core/types';
 import { PRIMITIVES } from '../engine/model';
-import { applySticker, cancelSticker, startSticker } from '../state/stickers';
+import { applySticker, cancelSticker, editSticker, startSticker } from '../state/stickers';
 
 /** Lets the user pick an image file and starts placing it as a sticker. */
 async function placeStickerFromFile() {
@@ -141,6 +141,7 @@ export function buildMenus(): { label: string; items: MenuItem[] }[] {
         { label: 'Add Mask from Ambient Occlusion', disabled: !layer || !!layer.mask, action: () => layer && A.addMask(layer.id, 'ao') },
         { label: 'Invert Mask', disabled: !layer?.mask, action: () => layer && A.invertMaskPixels(layer.id) },
         { label: 'Remove Mask', disabled: !layer?.mask, action: () => layer && A.removeMask(layer.id) },
+        { label: 'Move / Resize Sticker', shortcut: 'T', disabled: !(layer?.type === 'paint' && layer.sticker), action: () => layer && void editSticker(layer.id) },
         { label: 'Paint on Mask', shortcut: 'M', checked: s.paintTarget === 'mask', disabled: !layer?.mask, action: () => setState({ paintTarget: s.paintTarget === 'mask' ? 'content' : 'mask' }) },
       ],
     },
@@ -214,6 +215,7 @@ export const SHORTCUTS: [string, string][] = [
   ['Straight line from last stroke', 'Shift+Click'],
   ['Place image as sticker', 'Drag & drop an image, or Ctrl+V'],
   ['Sticker: apply / cancel', 'Enter / Esc'],
+  ['Move a placed sticker (sticker layer selected)', 'T'],
   ['Toggle paint on mask', 'M'],
   ['Orbit camera', 'Right drag or Alt+Left drag'],
   ['Pan camera', 'Middle drag'],
@@ -284,6 +286,10 @@ export function handleKey(e: KeyboardEvent) {
     case 'home': return run(() => runtime.viewport?.resetCamera());
     case 'w': return run(() => toggleView('wireframe'));
     case 'm': return run(() => layer?.mask && setState({ paintTarget: s.paintTarget === 'mask' ? 'content' : 'mask' }));
+    case 't': return run(() => {
+      if (layer?.type === 'paint' && layer.sticker) void editSticker(layer.id);
+      else toast('Select a sticker layer to move it (stickers are created by dropping an image on the model).', 'info');
+    });
     case 'f11': return run(() => void api().windowControl('fullscreen'));
     case 'f12': return run(() => setState({ dialog: 'shortcuts' }));
     case 'delete': return run(() => layer && A.deleteLayer(layer.id));

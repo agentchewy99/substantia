@@ -163,6 +163,8 @@ export interface StickerState {
   flipX: boolean;
   layerId: string;
   setId: string;
+  /** True when re-positioning a sticker that was applied before. */
+  editing: boolean;
 }
 
 export interface AppState {

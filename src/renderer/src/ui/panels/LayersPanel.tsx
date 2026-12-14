@@ -5,6 +5,7 @@ import * as A from '../../state/actions';
 import { BLEND_MODES, type BlendMode, type Layer } from '../../core/types';
 import { IconBtn, Slider, useContextMenu, type MenuItem } from '../controls';
 import { usePreview } from '../hooks';
+import { editSticker } from '../../state/stickers';
 
 type DropPos = 'above' | 'below' | 'inside';
 let dragId: string | null = null;
@@ -21,6 +22,7 @@ export function LayersPanel() {
   if (!doc || !set) return <div className="empty">No project open.</div>;
 
   const layerMenu = (l: Layer): MenuItem[] => [
+    ...(l.type === 'paint' && l.sticker ? [{ label: 'Move / Resize Sticker', shortcut: 'T', action: () => void editSticker(l.id) }, { separator: true }] : []),
     { label: 'Rename', action: () => document.dispatchEvent(new CustomEvent('tf-rename', { detail: l.id })) },
     { label: 'Duplicate', shortcut: 'Ctrl+J', action: () => A.duplicateLayer(l.id) },
     { label: 'Delete', shortcut: 'Del', action: () => A.deleteLayer(l.id) },
@@ -138,7 +140,7 @@ function LayerRow(props: { layer: Layer; depth: number; activeId: string | null;
   };
   useRenameListener(l.id, startRename);
 
-  const sub = l.type === 'fill' ? `Fill · ${l.material.name}` : l.type === 'folder' ? `Folder · ${l.children.length} layer(s)` : 'Paint';
+  const sub = l.type === 'fill' ? `Fill · ${l.material.name}` : l.type === 'folder' ? `Folder · ${l.children.length} layer(s)` : l.sticker ? 'Sticker · T to move' : 'Paint';
   const blend = l.blend !== 'normal' ? ` · ${BLEND_MODES.find((b) => b.id === l.blend)?.label}` : '';
 
   return (
@@ -201,7 +203,7 @@ function LayerRow(props: { layer: Layer; depth: number; activeId: string | null;
             A.selectLayer(l.id, 'content');
           }}
         >
-          {l.type === 'fill' ? preview ? <img src={preview} /> : <PaintBucket /> : l.type === 'folder' ? l.expanded ? <FolderOpen /> : <Folder /> : <Brush />}
+          {l.type === 'fill' ? preview ? <img src={preview} /> : <PaintBucket /> : l.type === 'folder' ? l.expanded ? <FolderOpen /> : <Folder /> : l.sticker ? <img src={l.sticker.image} style={{ objectFit: 'contain' }} /> : <Brush />}
         </span>
         {l.mask && (
           <span

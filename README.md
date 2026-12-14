@@ -38,7 +38,9 @@ their × and reopened from the **Window** menu (*Reset Workspace Layout* restore
    with `Ctrl+V`, or use *File > Place Image as Sticker*. It is projected from your view onto the surface:
    drag to move, drag a corner to scale, drag the top knob to rotate, use the wheel to resize, and orbit
    the camera to project it from another angle. *Apply* (Enter) keeps it as its own layer; *Cancel* (Esc)
-   removes it.
+   removes it. To move a placed sticker later, select its layer and press `T` (or *Properties > Move /
+   Resize Sticker*): the camera returns to the view it was placed from and the handles reappear. Moving
+   re-projects the image, so hide parts with a mask rather than the eraser.
 5. **Masks**: right-click a layer > *Add Black Mask*, then paint white on the mask to reveal the layer
    (the toolbar shows whether you paint on the *Layer* or the *Mask*; press **M** to switch).
 5. **Bake AO** in *Texture Sets* (used by the viewport, AO masks and the AO/ORM export).

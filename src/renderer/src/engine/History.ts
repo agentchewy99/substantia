@@ -73,6 +73,12 @@ export class History {
     this.emit();
   }
 
+  /** Replaces the resulting document of the most recent entry (used to finalise a multi-step action). */
+  amendLast(label: string, afterDoc: ProjectDoc) {
+    const e = this.undoStack[this.undoStack.length - 1];
+    if (e && e.label === label && e.docs) e.docs = [e.docs[0], afterDoc];
+  }
+
   clearRedo() {
     for (const e of this.redoStack) e.dispose?.();
     this.redoStack = [];
