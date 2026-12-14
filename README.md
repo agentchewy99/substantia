@@ -34,7 +34,12 @@ their × and reopened from the **Window** menu (*Reset Workspace Layout* restore
 2. **Apply materials**: double-click a material to add it as a fill layer. Edit its parameters in Properties.
 3. **Paint**: select a paint layer and paint. Enable or disable channels in the bottom panel. Use
    *Brush Source > Material* to paint with a material.
-4. **Masks**: right-click a layer > *Add Black Mask*, then paint white on the mask to reveal the layer
+4. **Stickers**: drag an image (PNG with transparency works best) from Explorer onto the model, paste one
+   with `Ctrl+V`, or use *File > Place Image as Sticker*. It is projected from your view onto the surface:
+   drag to move, drag a corner to scale, drag the top knob to rotate, use the wheel to resize, and orbit
+   the camera to project it from another angle. *Apply* (Enter) keeps it as its own layer; *Cancel* (Esc)
+   removes it.
+5. **Masks**: right-click a layer > *Add Black Mask*, then paint white on the mask to reveal the layer
    (the toolbar shows whether you paint on the *Layer* or the *Mask*; press **M** to switch).
 5. **Bake AO** in *Texture Sets* (used by the viewport, AO masks and the AO/ORM export).
 6. **File > Export Textures**: Base Color, Roughness, Metallic, Normal (OpenGL or DirectX), Height, AO and

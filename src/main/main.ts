@@ -260,8 +260,9 @@ function createWindow() {
   win.webContents.on('unresponsive', () => log('warn', 'Renderer became unresponsive'));
 
   // Block navigation away from the app and new windows.
+  // The app never navigates: block everything (e.g. a file dropped on the window would replace the app page).
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('file:') && !(isDev && url.startsWith(process.env.SUBSTANTIA_DEV_URL!))) e.preventDefault();
+    if (!(isDev && url.startsWith(process.env.SUBSTANTIA_DEV_URL!))) e.preventDefault();
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 

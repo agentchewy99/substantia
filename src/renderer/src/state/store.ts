@@ -149,6 +149,22 @@ export interface BrushPreset {
   builtin?: boolean;
 }
 
+/** An image sticker being placed on the model (screen-space transform, CSS pixels relative to the viewport). */
+export interface StickerState {
+  name: string;
+  url: string;
+  aspect: number;
+  cx: number;
+  cy: number;
+  /** Half of the sticker height in CSS pixels. */
+  half: number;
+  angle: number;
+  opacity: number;
+  flipX: boolean;
+  layerId: string;
+  setId: string;
+}
+
 export interface AppState {
   doc: ProjectDoc | null;
   modelInfo: ModelSourceInfo | null;
@@ -181,6 +197,7 @@ export interface AppState {
   cursorInfo: string;
   update: UpdateState | null;
   updateBannerDismissed: string | null;
+  sticker: StickerState | null;
 }
 
 export const useStore = create<AppState>(() => ({
@@ -215,6 +232,7 @@ export const useStore = create<AppState>(() => ({
   cursorInfo: '',
   update: null,
   updateBannerDismissed: null,
+  sticker: null,
 }));
 
 export const getState = () => useStore.getState();

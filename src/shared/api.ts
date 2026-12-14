@@ -86,6 +86,9 @@ export interface SubstantiaAPI {
   onOpenFile: (cb: (path: string) => void) => () => void;
   pendingOpenFile: () => Promise<string | null>;
 
+  /** Absolute path of a dropped file ('' when unavailable). */
+  pathForFile?: (file: File) => string;
+
   updaterGet: () => Promise<UpdateState>;
   updaterCheck: () => Promise<UpdateState>;
   updaterInstall: () => Promise<void>;

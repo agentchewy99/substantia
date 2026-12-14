@@ -506,6 +506,59 @@ void main() {
 }
 `;
 
+/**
+ * Sticker (decal) projection: an image placed in screen space is projected from the camera onto the
+ * visible surface and written, with its alpha, into a layer texture in UV space.
+ */
+export const STICKER_FRAG = /* glsl */ `${HEADER}
+in vec3 vPos;
+in vec3 vNrm;
+in vec2 vUv;
+flat in float vIsland;
+flat in float vFace;
+uniform mat4 uViewProj;
+uniform vec3 uCamPos;
+uniform vec2 uViewport;
+uniform vec2 uCenter;     // drawing-buffer pixels, origin bottom-left
+uniform vec2 uHalfSize;   // drawing-buffer pixels
+uniform float uAngle;     // radians, counter-clockwise on screen
+uniform float uOpacity;
+uniform int uFlipX;
+uniform sampler2D uImage;
+uniform sampler2D uDepth;
+uniform float uNear;
+uniform float uFar;
+layout(location = 0) out vec4 fragColor;
+float linDepth(float d) {
+  float z = d * 2.0 - 1.0;
+  return (2.0 * uNear * uFar) / (uFar + uNear - z * (uFar - uNear));
+}
+void main() {
+  vec4 clip = uViewProj * vec4(vPos, 1.0);
+  if (clip.w <= 0.0) discard;
+  vec3 ndc = clip.xyz / clip.w;
+  vec2 px = (ndc.xy * 0.5 + 0.5) * uViewport;
+  vec2 d = px - uCenter;
+  float c = cos(uAngle), s = sin(uAngle);
+  vec2 local = vec2(c * d.x + s * d.y, -s * d.x + c * d.y) / uHalfSize;
+  if (abs(local.x) > 1.0 || abs(local.y) > 1.0) discard;
+  vec3 V = normalize(uCamPos - vPos);
+  float facing = dot(normalize(vNrm), V);
+  if (facing <= 0.0) discard;
+  vec2 suv = ndc.xy * 0.5 + 0.5;
+  float scene = linDepth(texture(uDepth, suv).r);
+  float mine = linDepth(ndc.z * 0.5 + 0.5);
+  if (mine > scene * 1.004 + 0.003) discard;
+  vec2 iuv = local * 0.5 + 0.5;
+  if (uFlipX == 1) iuv.x = 1.0 - iuv.x;
+  vec4 img = texture(uImage, iuv);
+  // Soften the edge where the surface turns away from the camera to avoid stretched streaks.
+  float a = img.a * uOpacity * smoothstep(0.02, 0.18, facing);
+  if (a <= 0.0) discard;
+  fragColor = vec4(img.rgb, a);
+}
+`;
+
 /** Applies the accumulated stroke mask to a layer channel, starting from the pre-stroke snapshot. */
 export const APPLY_FRAG = /* glsl */ `${HEADER}
 in vec3 vPos;

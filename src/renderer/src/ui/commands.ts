@@ -7,6 +7,16 @@ import { runtime } from '../engine/runtime';
 import { history } from '../engine/History';
 import type { DisplayMode, ToolId } from '../core/types';
 import { PRIMITIVES } from '../engine/model';
+import { applySticker, cancelSticker, startSticker } from '../state/stickers';
+
+/** Lets the user pick an image file and starts placing it as a sticker. */
+async function placeStickerFromFile() {
+  const files = await window.api.openFile({ title: 'Place Image as Sticker', filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'] }] });
+  if (!files?.length) return;
+  const bytes = await window.api.readFile(files[0]);
+  const name = files[0].split(/[\\/]/).pop() ?? 'sticker.png';
+  await startSticker(new File([bytes as BlobPart], name, { type: /\.jpe?g$/i.test(name) ? 'image/jpeg' : /\.webp$/i.test(name) ? 'image/webp' : 'image/png' }));
+}
 
 const api = () => window.api;
 
@@ -83,6 +93,7 @@ export function buildMenus(): { label: string; items: MenuItem[] }[] {
         { label: 'Import Model as New Project…', shortcut: 'Ctrl+I', action: () => void A.importModelDialog() },
         { label: 'Reimport Mesh (keep layers)…', disabled: !hasDoc, action: () => void A.reimportMesh() },
         { label: 'Import HDR Environment…', action: () => void A.importEnvironment() },
+        { label: 'Place Image as Sticker…', disabled: !hasDoc, action: () => void placeStickerFromFile() },
         { separator: true },
         { label: 'Export Textures…', shortcut: 'Ctrl+Shift+E', disabled: !hasDoc, action: () => setState({ dialog: 'export' }) },
         { label: 'Save Viewport Screenshot…', disabled: !hasDoc, action: () => void A.saveScreenshot() },
@@ -201,6 +212,8 @@ export const SHORTCUTS: [string, string][] = [
   ['Brush hardness lower / higher', 'Shift+[ / Shift+]'],
   ['Brush opacity', '1 … 0 (10% … 100%)'],
   ['Straight line from last stroke', 'Shift+Click'],
+  ['Place image as sticker', 'Drag & drop an image, or Ctrl+V'],
+  ['Sticker: apply / cancel', 'Enter / Esc'],
   ['Toggle paint on mask', 'M'],
   ['Orbit camera', 'Right drag or Alt+Left drag'],
   ['Pan camera', 'Middle drag'],
@@ -223,6 +236,13 @@ export function handleKey(e: KeyboardEvent) {
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   const s = getState();
   if (s.busy) return;
+  // While placing a sticker only Enter (apply) and Escape (cancel) are active, plus camera framing.
+  if (s.sticker) {
+    if (e.key === 'Enter') return void (e.preventDefault(), applySticker());
+    if (e.key === 'Escape') return void (e.preventDefault(), cancelSticker());
+    if (e.key.toLowerCase() === 'f' && !e.ctrlKey) return void (e.preventDefault(), runtime.viewport?.frame());
+    return;
+  }
   const ctrl = e.ctrlKey || e.metaKey;
   const k = e.key.toLowerCase();
   const layer = activeLayer();

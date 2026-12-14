@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Viewport } from '../engine/Viewport';
 import { Painter } from '../engine/Painter';
+import { StickerProjector } from '../engine/Sticker';
+import { StickerOverlay } from './StickerOverlay';
 import { engine } from '../engine/Engine';
 import { runtime } from '../engine/runtime';
 import { useStore, getState, setState, activeLayer, toast } from '../state/store';
@@ -33,9 +35,14 @@ export function ViewportView() {
       return;
     }
     const painter = new Painter(vp);
+    const sticker = new StickerProjector(vp);
     runtime.viewport = vp;
     runtime.painter = painter;
-    engine.beforeFrame = () => vp.tick();
+    runtime.sticker = sticker;
+    engine.beforeFrame = () => {
+      vp.tick();
+      sticker.tick();
+    };
     const canvas = vp.renderer.domElement;
 
     const ctxLost = (e: Event) => {
@@ -51,6 +58,8 @@ export function ViewportView() {
     const onDownCapture = (e: PointerEvent) => {
       const s = getState();
       if (s.view.displayMode === 'uv2d') return;
+      // Sticker handles and toolbar handle their own pointer input.
+      if ((e.target as HTMLElement | null)?.closest('.sticker-ui')) return;
       // Decide what the orbit controls may do before they see the event.
       const c = vp.controls;
       c.mouseButtons.LEFT = (e.altKey ? THREE.MOUSE.ROTATE : null) as unknown as THREE.MOUSE;
@@ -66,6 +75,8 @@ export function ViewportView() {
         return;
       }
       c.enabled = true;
+      // While a sticker is being placed, left clicks on the model don't paint (orbit/pan/zoom still work).
+      if (s.sticker && e.button === 0 && !e.altKey) return;
       if (e.button === 0 && !e.altKey) {
         try {
           canvas.setPointerCapture(e.pointerId);
@@ -87,7 +98,7 @@ export function ViewportView() {
       const cur = cursorRef.current;
       if (cur) {
         const r = canvas.getBoundingClientRect();
-        const show = PAINT_TOOLS.includes(s.tool) && s.view.displayMode !== 'uv2d';
+        const show = PAINT_TOOLS.includes(s.tool) && s.view.displayMode !== 'uv2d' && !s.sticker;
         cur.style.display = show ? 'block' : 'none';
         cur.style.left = `${e.clientX - r.left}px`;
         cur.style.top = `${e.clientY - r.top}px`;
@@ -180,6 +191,7 @@ export function ViewportView() {
         )}
         {view.displayMode !== 'material' && <span className="vp-badge">View: {view.displayMode === 'uv2d' ? '2D UV' : view.displayMode}</span>}
       </div>
+      <StickerOverlay />
       {view.displayMode === 'uv2d' && (
         <div className="vp-2d-bar">
           <Seg<ChannelId> value={ch2d} onChange={setCh2d} options={CHANNELS.map((c) => ({ id: c, label: CHANNEL_LABEL[c] }))} />

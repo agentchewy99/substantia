@@ -73,7 +73,7 @@ export class History {
     this.emit();
   }
 
-  private clearRedo() {
+  clearRedo() {
     for (const e of this.redoStack) e.dispose?.();
     this.redoStack = [];
   }

@@ -1,5 +1,5 @@
 // Preload bridge: exposes a narrow, typed API to the renderer. No Node access leaks into the page.
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { SubstantiaAPI } from '../shared/api';
 
 const api: SubstantiaAPI = {
@@ -46,6 +46,14 @@ const api: SubstantiaAPI = {
     return () => ipcRenderer.removeListener('app:open-file', h);
   },
   pendingOpenFile: () => ipcRenderer.invoke('app:pending-open'),
+
+  pathForFile: (file) => {
+    try {
+      return webUtils.getPathForFile(file);
+    } catch {
+      return '';
+    }
+  },
 
   updaterGet: () => ipcRenderer.invoke('updater:get'),
   updaterCheck: () => ipcRenderer.invoke('updater:check'),

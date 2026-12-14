@@ -1,5 +1,6 @@
-import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Download, ImagePlus, Loader2 } from 'lucide-react';
+import { handleDroppedFiles, handlePaste } from '../state/stickers';
 import { useStore, setState, type PanelId } from '../state/store';
 import { initApp, installUpdate } from '../state/actions';
 import { TitleBar } from './TitleBar';
@@ -184,7 +185,52 @@ function Busy() {
   );
 }
 
+/** Full-window hint while files are dragged over the app; handles the drop. */
+function useFileDrop(): boolean {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    const enter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth++;
+      setOver(true);
+    };
+    const leave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setOver(false);
+    };
+    const overFn = (e: DragEvent) => {
+      // Always prevent the default, otherwise the window would navigate to the dropped file.
+      e.preventDefault();
+      if (e.dataTransfer && hasFiles(e)) e.dataTransfer.dropEffect = 'copy';
+    };
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      depth = 0;
+      setOver(false);
+      const files = [...(e.dataTransfer?.files ?? [])];
+      if (files.length) void handleDroppedFiles(files, e.clientX, e.clientY);
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('dragover', overFn);
+    window.addEventListener('drop', drop);
+    window.addEventListener('paste', handlePaste);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('dragover', overFn);
+      window.removeEventListener('drop', drop);
+      window.removeEventListener('paste', handlePaste);
+    };
+  }, []);
+  return over;
+}
+
 export function App() {
+  const dragOver = useFileDrop();
   useEffect(() => {
     window.addEventListener('keydown', handleKey);
     // Initialise once the viewport (and the WebGL engine) has mounted.
@@ -203,6 +249,15 @@ export function App() {
         <StatusBar />
       </div>
       <Dialogs />
+      {dragOver && (
+        <div className="drop-hint">
+          <div className="box">
+            <ImagePlus size={30} />
+            <b>Drop an image to place it on the model as a sticker</b>
+            <span>Models (OBJ, FBX, glTF, GLB) and .sproj projects can be dropped too</span>
+          </div>
+        </div>
+      )}
       <UpdateBanner />
       <Toasts />
       <Busy />
